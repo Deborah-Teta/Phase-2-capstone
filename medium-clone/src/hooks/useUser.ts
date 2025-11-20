@@ -1,19 +1,19 @@
-'use client';
+// hooks/useUser.ts
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 
 export default function useUser() {
-  const [user, setUser] = useState(supabase.auth.getUser);
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_, session) => {
-        setUser(session?.user ?? null);
-      }
-    );
-    return () => {
-      listener.subscription.unsubscribe();
-    };
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(res => res.json())
+      .then(data => setUser(data.user))
+      .catch(() => setUser(null));
   }, []);
 
   return user;

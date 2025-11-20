@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
@@ -13,13 +12,16 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
     });
 
-    if (error) setError(error.message);
+    const data = await res.json();
+    if (!res.ok) setError(data.error);
     else {
+      localStorage.setItem('token', data.token); // optional
       router.push('/profile');
     }
   };
@@ -28,25 +30,9 @@ export default function LoginPage() {
     <div className="max-w-md mx-auto mt-20">
       <h1 className="text-2xl font-bold mb-4">Login</h1>
       <form onSubmit={handleLogin} className="flex flex-col gap-4">
-        <input
-          type="email"
-          placeholder="Email"
-          className="border p-2"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          className="border p-2"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button type="submit" className="bg-blue-500 text-white p-2">
-          Login
-        </button>
+        <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required className="border p-2" />
+        <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required className="border p-2" />
+        <button type="submit" className="bg-blue-500 text-white p-2">Login</button>
         {error && <p className="text-red-500">{error}</p>}
       </form>
     </div>
